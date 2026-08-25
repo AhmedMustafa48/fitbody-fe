@@ -4,7 +4,7 @@ import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
 
 const useCollectFeeForm = (member) => {
-  const maxAmount = member?.latestFee?.remaining ?? member?.feesAfterDiscount ?? 0;
+  const maxAmount = member?.latestFee?.remaining || member?.feesAfterDiscount || 0;
 
   const getTodayStr = () => {
     const d = new Date();
@@ -48,7 +48,7 @@ const useCollectFeeForm = (member) => {
 
   useEffect(() => {
     if (member) {
-      const maxAmt = member.latestFee?.remaining ?? member.feesAfterDiscount ?? 0;
+      const maxAmt = member.latestFee?.remaining || member.feesAfterDiscount || 0;
       form.reset({
         amount: maxAmt || "",
         method: "cash",

@@ -39,7 +39,7 @@ const fmt = (date) =>
       })
     : null;
 
-const StatusBadge = ({ status }) => {
+const StatusBadge = ({ status, isAdvance }) => {
   const map = {
     paid: "bg-green-100 text-green-700",
     partial: "bg-blue-100 text-blue-700",
@@ -55,14 +55,21 @@ const StatusBadge = ({ status }) => {
     free: "Free (Staff)",
   };
   return (
-    <span
-      className={cn(
-        "inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold",
-        map[status] ?? "bg-muted text-muted-foreground"
+    <div className="flex flex-wrap gap-1.5 items-center">
+      <span
+        className={cn(
+          "inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold",
+          map[status] ?? "bg-muted text-muted-foreground"
+        )}
+      >
+        {labels[status] ?? status}
+      </span>
+      {isAdvance && (
+        <span className="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold bg-purple-100 text-purple-700">
+          Advance
+        </span>
       )}
-    >
-      {labels[status] ?? status}
-    </span>
+    </div>
   );
 };
 
@@ -293,6 +300,11 @@ const Fees = () => {
                     const isFree = feeStatus === "free";
                     const isPartial = feeStatus === "partial";
                     const hasBalance = fee?.remaining > 0;
+                    const isAdvance = (() => {
+                      if (!fee?.dueDate || !fee?.paidDate) return false;
+                      const diffDays = Math.round((new Date(fee.dueDate) - new Date(fee.paidDate)) / (1000 * 60 * 60 * 24));
+                      return diffDays > 31;
+                    })();
                     return (
                       <tr
                         key={member._id}
@@ -341,7 +353,7 @@ const Fees = () => {
                         </td>
                         <td className="px-4 py-4">
                           <div className="flex flex-col gap-1">
-                            <StatusBadge status={feeStatus} />
+                            <StatusBadge status={feeStatus} isAdvance={isAdvance} />
                             {hasBalance && (
                               <span className="text-xs font-medium text-amber-600">
                                 Dues: PKR {fee.remaining.toLocaleString()}
