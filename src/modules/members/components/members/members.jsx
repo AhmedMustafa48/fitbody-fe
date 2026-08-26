@@ -64,6 +64,7 @@ const Members = () => {
     if (!submissionData.cnic || Number(submissionData.age) < 18 || submissionData.hasCnic === "no") {
       delete submissionData.cnic;
     }
+    submissionData.fees = submissionData.feesAfterDiscount;
 
     if (editMember) {
       updateMember.mutate(

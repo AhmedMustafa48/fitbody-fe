@@ -42,17 +42,6 @@ const schema = yup.object({
     return schema.optional().nullable();
   }),
   address: yup.string().optional(),
-  admissionFees: yup
-    .number()
-    .typeError("Must be a number")
-    .min(0)
-    .nullable()
-    .transform((v, orig) => (orig === "" ? null : v)),
-  fees: yup
-    .number()
-    .typeError("Must be a number")
-    .positive()
-    .required("Monthly fees are required"),
   feesAfterDiscount: yup
     .number()
     .typeError("Must be a number")

@@ -224,35 +224,15 @@ const MemberForm = ({ open, onOpenChange, onSubmit, editMember, isLoading, serve
             />
           </div>
 
-          {/* Admission Fees */}
-          <InputField
-            id="admissionFees"
-            label="Admission Fees (PKR) — Optional"
-            type="number"
-            placeholder="Leave blank if waived (100% discount)"
-            registration={register("admissionFees")}
-            error={errors.admissionFees}
-          />
-
           {/* Monthly Fees */}
-          <div className="grid grid-cols-2 gap-4">
-            <InputField
-              id="fees"
-              label="Monthly Fees (PKR)"
-              type="number"
-              placeholder="3000"
-              registration={register("fees")}
-              error={errors.fees}
-            />
-            <InputField
-              id="feesAfterDiscount"
-              label="After Discount (PKR)"
-              type="number"
-              placeholder="2500"
-              registration={register("feesAfterDiscount")}
-              error={errors.feesAfterDiscount}
-            />
-          </div>
+          <InputField
+            id="feesAfterDiscount"
+            label="Monthly Fee (PKR)"
+            type="number"
+            placeholder="2500"
+            registration={register("feesAfterDiscount")}
+            error={errors.feesAfterDiscount}
+          />
 
           {serverError && (
             <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
