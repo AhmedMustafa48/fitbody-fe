@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Plus, Search } from "lucide-react";
-import { cn } from "@lib/utils";
+import { cn, capitalizeName } from "@lib/utils";
 import useDebounce from "@hooks/use-debounce";
 import {
   useMembers,
@@ -21,6 +21,17 @@ const GENDER_TABS = [
   { value: "female", label: "Female", key: "female" },
 ];
 
+const getFirstPayment = (form) => {
+  const monthlyFee = Number(form.feesAfterDiscount);
+  if (!monthlyFee || !["paid", "partial"].includes(form.paymentStatus)) return null;
+  return {
+    amount: form.paymentStatus === "paid" ? monthlyFee : Number(form.paymentAmount),
+    method: form.paymentMethod,
+    note: form.paymentNote,
+    paidDate: form.paidToday ? "" : form.paymentDate,
+  };
+};
+
 const Members = () => {
   const [search, setSearch] = useState("");
   const [gender, setGender] = useState("");
@@ -29,6 +40,7 @@ const Members = () => {
   const [editMember, setEditMember] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [serverError, setServerError] = useState("");
+  const [unpaidMember, setUnpaidMember] = useState(null);
   const navigate = useNavigate();
 
   const debouncedSearch = useDebounce(search);
@@ -60,7 +72,14 @@ const Members = () => {
 
   const handleFormSubmit = (formData) => {
     setServerError("");
-    const submissionData = { ...formData };
+    const {
+      paymentStatus, paymentAmount, paymentMethod, paidToday, paymentDate, paymentNote,
+      ...memberData
+    } = formData;
+    const submissionData = {
+      ...memberData,
+      fullName: capitalizeName(memberData.fullName),
+    };
     if (!submissionData.cnic || Number(submissionData.age) < 18 || submissionData.hasCnic === "no") {
       delete submissionData.cnic;
     }
@@ -81,8 +100,15 @@ const Members = () => {
         }
       );
     } else {
-      createMember.mutate(submissionData, {
-        onSuccess: () => setFormOpen(false),
+      const payment = getFirstPayment({
+        paymentStatus, paymentAmount, paymentMethod, paidToday, paymentDate, paymentNote,
+        feesAfterDiscount: memberData.feesAfterDiscount,
+      });
+      createMember.mutate({ data: submissionData, payment }, {
+        onSuccess: ({ member, paymentFailed }) => {
+          setFormOpen(false);
+          setUnpaidMember(paymentFailed ? member : null);
+        },
         onError: (err) =>
           setServerError(
             err?.response?.data?.message ?? "Failed to add member"
@@ -120,6 +146,20 @@ const Members = () => {
           Add New Member
         </button>
       </div>
+
+      {/* The member was saved but their first payment was not */}
+      {unpaidMember && (
+        <div role="alert" className="flex items-start justify-between gap-4 rounded-xl border border-destructive/20 bg-destructive/5 px-5 py-4 text-sm text-destructive">
+          <p>
+            {unpaidMember.fullName} ({unpaidMember.memberId}) was added, but the fee
+            payment could not be confirmed. Don't add the member again. Check them in
+            the Fees section and collect the fee there if it is missing.
+          </p>
+          <button onClick={() => setUnpaidMember(null)} className="shrink-0 font-medium underline">
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {/* Gender tabs */}
       <div className="flex gap-2 rounded-xl bg-card border border-border p-1.5 shadow-sm w-fit">

@@ -1,6 +1,5 @@
 import { Controller } from "react-hook-form";
 import { Checkbox } from "@components/ui/checkbox";
-import { Calendar } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -16,6 +15,7 @@ import {
   SelectValue,
 } from "@components/ui/select";
 import InputField from "@components/input-field/input-field";
+import PaymentDateField from "@modules/fees/components/payment-date-field/payment-date-field";
 import useCollectFeeForm from "@modules/fees/components/collect-fee-form/use-collect-fee-form";
 
 const CollectFeeForm = ({ open, onOpenChange, member, onSubmit, isLoading, serverError }) => {
@@ -107,37 +107,12 @@ const CollectFeeForm = ({ open, onOpenChange, member, onSubmit, isLoading, serve
           </div>
 
           {!form.watch("isToday") && (
-            <div className="space-y-2">
-              <Label htmlFor="paidDate">Payment Date</Label>
-              <div className="relative">
-                <div className="pointer-events-none flex h-10 w-full items-center justify-between rounded-md border border-input bg-transparent px-3 py-2 text-sm text-foreground">
-                  <span>
-                    {form.watch("paidDate") 
-                      ? form.watch("paidDate").split("-").reverse().join("/") 
-                      : "dd/mm/yyyy"}
-                  </span>
-                  <Calendar className="h-4 w-4 opacity-50" />
-                </div>
-                <input
-                  id="paidDate"
-                  type="date"
-                  max={new Date().toISOString().split("T")[0]}
-                  {...register("paidDate")}
-                  onKeyDown={(e) => e.preventDefault()}
-                  onClick={(e) => {
-                    if (typeof e.target.showPicker === 'function') {
-                      e.target.showPicker();
-                    }
-                  }}
-                  className="absolute inset-0 z-10 h-10 w-full cursor-pointer opacity-0"
-                />
-              </div>
-              {errors.paidDate && (
-                <p className="text-xs font-medium text-destructive">
-                  {errors.paidDate.message}
-                </p>
-              )}
-            </div>
+            <PaymentDateField
+              id="paidDate"
+              value={form.watch("paidDate")}
+              registration={register("paidDate")}
+              error={errors.paidDate}
+            />
           )}
 
           {serverError && (

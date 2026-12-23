@@ -1,5 +1,6 @@
-import { Eye, Edit2, Trash2, Users, AlertTriangle } from "lucide-react";
-import { cn } from "@lib/utils";
+import { Eye, Edit2, Trash2, Users } from "lucide-react";
+import { cn, capitalizeName, getDaysLeft } from "@lib/utils";
+import ExpiryAlert from "@modules/fees/components/expiry-alert/expiry-alert";
 
 const fmt = (date) =>
   date
@@ -10,37 +11,11 @@ const fmt = (date) =>
       })
     : "—";
 
-const getDaysLeft = (feeExpiry) => {
-  if (!feeExpiry) return null;
-  const diff = new Date(feeExpiry) - new Date();
-  return Math.ceil(diff / (1000 * 60 * 60 * 24));
-};
-
 const FEE_STATUS = {
   paid: { label: "Paid", className: "bg-green-100 text-green-700" },
   overdue: { label: "Overdue", className: "bg-red-100 text-red-700" },
   never_paid: { label: "Never Paid", className: "bg-muted text-muted-foreground" },
   free: { label: "Free (Staff)", className: "bg-blue-100 text-blue-700" },
-};
-
-const ExpiryAlert = ({ daysLeft }) => {
-  if (daysLeft === null || daysLeft > 5) return <span className="text-muted-foreground">—</span>;
-
-  if (daysLeft < 0) return null;
-
-  const cfg =
-    daysLeft <= 2
-      ? { cls: "bg-red-100 text-red-700", label: daysLeft === 0 ? "Today" : `${daysLeft}d left` }
-      : daysLeft <= 4
-      ? { cls: "bg-orange-100 text-orange-700", label: `${daysLeft}d left` }
-      : { cls: "bg-amber-100 text-amber-700", label: `${daysLeft}d left` };
-
-  return (
-    <span className={cn("inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold", cfg.cls)}>
-      <AlertTriangle className="h-3 w-3" />
-      {cfg.label}
-    </span>
-  );
 };
 
 const MembersTable = ({ members, onEdit, onDelete, onView }) => {
@@ -88,7 +63,7 @@ const MembersTable = ({ members, onEdit, onDelete, onView }) => {
                         {member.fullName.charAt(0).toUpperCase()}
                       </div>
                       <div className="min-w-0">
-                        <p className="font-semibold text-foreground truncate">{member.fullName}</p>
+                        <p className="font-semibold text-foreground truncate">{capitalizeName(member.fullName)}</p>
                         <p className="text-xs text-muted-foreground">{member.phone}</p>
                         <p className="font-mono text-xs text-muted-foreground/60">{member.memberId}</p>
                       </div>
@@ -122,7 +97,10 @@ const MembersTable = ({ members, onEdit, onDelete, onView }) => {
 
                   {/* Expiry Alert */}
                   <td className="px-5 py-4">
-                    <ExpiryAlert daysLeft={daysLeft} />
+                    <ExpiryAlert
+                      daysLeft={daysLeft}
+                      fallback={<span className="text-muted-foreground">—</span>}
+                    />
                   </td>
 
                   {/* Fee Status */}

@@ -1,5 +1,8 @@
+import { useEffect } from "react";
 import { Controller } from "react-hook-form";
 import useMemberForm from "@modules/members/components/member-form/use-member-form";
+import FirstPaymentFields from "@modules/members/components/first-payment-fields/first-payment-fields";
+import ScanForm from "@modules/members/components/scan-form/scan-form";
 import InputField from "@components/input-field/input-field";
 import {
   Dialog,
@@ -39,6 +42,12 @@ const MemberForm = ({ open, onOpenChange, onSubmit, editMember, isLoading, serve
     control,
     formState: { errors, isValid },
   } = form;
+
+  // Start every new member with an empty form
+  const { reset } = form;
+  useEffect(() => {
+    if (open && !editMember) reset();
+  }, [open, editMember, reset]);
 
   const handleClose = () => {
     form.reset();
@@ -82,6 +91,8 @@ const MemberForm = ({ open, onOpenChange, onSubmit, editMember, isLoading, serve
           )}
         </DialogHeader>
 
+        {!editMember && <ScanForm form={form} />}
+
         <form onSubmit={handleSubmit(onSubmit, handleInvalidSubmit)} className="space-y-5 pt-1">
           {/* Full Name + Contact */}
           <div className="grid grid-cols-2 gap-4">
@@ -117,7 +128,7 @@ const MemberForm = ({ open, onOpenChange, onSubmit, editMember, isLoading, serve
                 onValueChange={(val) =>
                   setValue("gender", val, { shouldValidate: true })
                 }
-                value={form.watch("gender") || undefined}
+                value={form.watch("gender") || null}
               >
                 <SelectTrigger className={cn(errors.gender && "border-destructive")}>
                   <SelectValue placeholder="Select gender" />
@@ -139,7 +150,7 @@ const MemberForm = ({ open, onOpenChange, onSubmit, editMember, isLoading, serve
                 onValueChange={(val) =>
                   setValue("shift", val, { shouldValidate: true })
                 }
-                value={form.watch("shift") || undefined}
+                value={form.watch("shift") || null}
               >
                 <SelectTrigger className={cn(errors.shift && "border-destructive")}>
                   <SelectValue placeholder="Select shift" />
@@ -233,6 +244,8 @@ const MemberForm = ({ open, onOpenChange, onSubmit, editMember, isLoading, serve
             registration={register("feesAfterDiscount")}
             error={errors.feesAfterDiscount}
           />
+
+          {!editMember && <FirstPaymentFields form={form} />}
 
           {serverError && (
             <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">

@@ -12,6 +12,7 @@ import { cn } from "@lib/utils";
 import useDebounce from "@hooks/use-debounce";
 import { useFeesOverview, useCollectFee } from "@modules/fees/components/fees/use-fees";
 import CollectFeeForm from "@modules/fees/components/collect-fee-form/collect-fee-form";
+import FeeStatusBadge from "@modules/fees/components/fee-status-badge/fee-status-badge";
 import InputField from "@components/input-field/input-field";
 
 const LIMIT = 20;
@@ -38,40 +39,6 @@ const fmt = (date) =>
         year: "numeric",
       })
     : null;
-
-const StatusBadge = ({ status, isAdvance }) => {
-  const map = {
-    paid: "bg-green-100 text-green-700",
-    partial: "bg-blue-100 text-blue-700",
-    overdue: "bg-red-100 text-red-700",
-    never_paid: "bg-muted text-muted-foreground",
-    free: "bg-indigo-100 text-indigo-700",
-  };
-  const labels = {
-    paid: "Paid",
-    partial: "Partially Paid",
-    overdue: "Overdue",
-    never_paid: "Never Paid",
-    free: "Free (Staff)",
-  };
-  return (
-    <div className="flex flex-wrap gap-1.5 items-center">
-      <span
-        className={cn(
-          "inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold",
-          map[status] ?? "bg-muted text-muted-foreground"
-        )}
-      >
-        {labels[status] ?? status}
-      </span>
-      {isAdvance && (
-        <span className="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold bg-purple-100 text-purple-700">
-          Advance
-        </span>
-      )}
-    </div>
-  );
-};
 
 const StatCard = ({ icon: Icon, label, value, iconBg, iconColor }) => (
   <div className="flex items-center gap-4 rounded-xl border border-border bg-card p-5 shadow-sm">
@@ -353,7 +320,7 @@ const Fees = () => {
                         </td>
                         <td className="px-4 py-4">
                           <div className="flex flex-col gap-1">
-                            <StatusBadge status={feeStatus} isAdvance={isAdvance} />
+                            <FeeStatusBadge status={feeStatus} isAdvance={isAdvance} />
                             {hasBalance && (
                               <span className="text-xs font-medium text-amber-600">
                                 Dues: PKR {fee.remaining.toLocaleString()}

@@ -12,8 +12,23 @@ export const useMembers = (params = {}) =>
 export const useCreateMember = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (data) => apiClient.post("/members", data).then((r) => r.data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: [KEY] }),
+    // A failed payment doesn't reject: the member is already saved, so
+    // submitting the form again would add them twice
+    mutationFn: async ({ data, payment }) => {
+      const { member } = await apiClient.post("/members", data).then((r) => r.data);
+      if (!payment) return { member, paymentFailed: false };
+      try {
+        await apiClient.post("/fees/collect", { memberId: member._id, ...payment });
+        return { member, paymentFailed: false };
+      } catch {
+        return { member, paymentFailed: true };
+      }
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: [KEY] });
+      qc.invalidateQueries({ queryKey: ["fees"] });
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
+    },
   });
 };
 

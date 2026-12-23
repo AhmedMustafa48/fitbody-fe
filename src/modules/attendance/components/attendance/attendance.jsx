@@ -1,11 +1,15 @@
 import { useState } from "react";
-import { UserPlus, Calendar } from "lucide-react";
+import { Calendar, Search } from "lucide-react";
 import {
   useActiveMembers,
+  useFeeStatuses,
   useTodayAttendance,
   useMarkAttendance,
 } from "@modules/attendance/components/attendance/use-attendance";
-import MarkAttendanceModal from "./mark-attendance-modal";
+import InputField from "@components/input-field/input-field";
+import AttendanceTable from "./attendance-table";
+
+const LIMIT = 20;
 
 const todayLabel = () =>
   new Date().toLocaleDateString("en-PK", {
@@ -16,9 +20,11 @@ const todayLabel = () =>
   });
 
 const Attendance = () => {
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
 
   const members = useActiveMembers();
+  const feeStatuses = useFeeStatuses();
   const todayAtt = useTodayAttendance();
   const markAttendance = useMarkAttendance();
 
@@ -33,7 +39,15 @@ const Attendance = () => {
 
   const allMembers = members.data?.members ?? [];
   const presentMembersCount = allMembers.filter((m) => presentIds.has(m._id)).length;
-  const absentMembers = allMembers.filter((m) => !presentIds.has(m._id));
+
+  const term = search.trim().toLowerCase();
+  const filteredMembers = allMembers.filter(
+    (m) =>
+      m.fullName.toLowerCase().includes(term) ||
+      m.memberId.toLowerCase().includes(term)
+  );
+  const totalPages = Math.ceil(filteredMembers.length / LIMIT);
+  const visibleMembers = filteredMembers.slice((page - 1) * LIMIT, page * LIMIT);
 
   const handleMark = (memberId, status) => {
     markAttendance.mutate({ memberId, status });
@@ -101,34 +115,69 @@ const Attendance = () => {
         </div>
       )}
 
-      {/* Main Content */}
       {!isLoading && !isError && (
-        <div className="flex min-h-[400px] flex-col items-center justify-center rounded-xl border border-dashed border-border bg-card/50 p-8 text-center shadow-sm">
-          <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-primary/10">
-            <UserPlus className="h-10 w-10 text-primary" />
+        <>
+          {/* Search */}
+          <div className="rounded-xl bg-card p-4 shadow-sm border border-border">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <InputField
+                id="search"
+                placeholder="Search by name or member ID..."
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+                containerClassName="space-y-0"
+                className="pl-10 h-10"
+              />
+            </div>
           </div>
-          <h2 className="mt-6 text-xl font-semibold text-foreground">Mark Daily Attendance</h2>
-          <p className="mt-2 mb-8 max-w-sm text-sm text-muted-foreground">
-            Click the button below to open the attendance modal and mark members who are present today.
-          </p>
-          
-          <button
-            onClick={() => setIsModalOpen(true)}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-8 py-4 text-base font-medium text-primary-foreground shadow-sm hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring transition-transform active:scale-95"
-          >
-            <UserPlus className="h-5 w-5" />
-            Open Attendance Form
-          </button>
-        </div>
-      )}
 
-      <MarkAttendanceModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        members={absentMembers}
-        onMark={handleMark}
-        pendingId={pendingId}
-      />
+          {markAttendance.isError && (
+            <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+              {markAttendance.error?.response?.data?.message ??
+                "Failed to mark attendance. Please try again."}
+            </p>
+          )}
+
+          <AttendanceTable
+            members={visibleMembers}
+            presentIds={presentIds}
+            feeStatuses={feeStatuses}
+            onMark={handleMark}
+            pendingId={pendingId}
+          />
+
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between text-sm text-muted-foreground">
+              <span>
+                {(page - 1) * LIMIT + 1}–
+                {Math.min(page * LIMIT, filteredMembers.length)} of{" "}
+                {filteredMembers.length}
+              </span>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => setPage((p) => p - 1)}
+                  disabled={page === 1}
+                  className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted disabled:opacity-40 transition-colors"
+                >
+                  Previous
+                </button>
+                <button
+                  onClick={() => setPage((p) => p + 1)}
+                  disabled={page >= totalPages}
+                  className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted disabled:opacity-40 transition-colors"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 };

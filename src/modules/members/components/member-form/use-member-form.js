@@ -3,6 +3,9 @@ import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
 
+const hasPayment = (status, monthlyFee) =>
+  Number(monthlyFee) > 0 && (status === "paid" || status === "partial");
+
 const schema = yup.object({
   fullName: yup
     .string()
@@ -47,6 +50,42 @@ const schema = yup.object({
     .typeError("Must be a number")
     .min(0)
     .required("Fees after discount are required"),
+  paymentStatus: yup.string().when("feesAfterDiscount", ([monthlyFee], schema) =>
+    Number(monthlyFee) > 0
+      ? schema
+          .required("Payment status is required")
+          .oneOf(["paid", "partial", "unpaid"], "Payment status is required")
+      : schema
+  ),
+  paymentAmount: yup
+    .mixed()
+    .when(["paymentStatus", "feesAfterDiscount"], ([status, monthlyFee], schema) =>
+      status === "partial" && hasPayment(status, monthlyFee)
+        ? yup
+            .number()
+            .typeError("Amount paid must be a number")
+            .min(1, "Amount paid must be at least 1")
+            .lessThan(
+              Number(monthlyFee),
+              "Must be less than the monthly fee. If it is fully paid, select Paid"
+            )
+            .required("Amount paid is required")
+        : schema
+    ),
+  paymentMethod: yup
+    .string()
+    .oneOf(["cash", "online", "card"], "Select a payment method"),
+  paidToday: yup.boolean(),
+  paymentDate: yup
+    .string()
+    .when(
+      ["paidToday", "paymentStatus", "feesAfterDiscount"],
+      ([paidToday, status, monthlyFee], schema) =>
+        !paidToday && hasPayment(status, monthlyFee)
+          ? schema.required("Please select the payment date")
+          : schema
+    ),
+  paymentNote: yup.string().trim(),
 });
 
 const defaultValues = {
@@ -61,6 +100,12 @@ const defaultValues = {
   admissionFees: "",
   fees: "",
   feesAfterDiscount: "",
+  paymentStatus: "",
+  paymentAmount: "",
+  paymentMethod: "cash",
+  paidToday: true,
+  paymentDate: "",
+  paymentNote: "",
 };
 
 const useMemberForm = (editMember = null) => {
@@ -90,6 +135,7 @@ const useMemberForm = (editMember = null) => {
         admissionFees: editMember.admissionFees ?? "",
         fees: editMember.fees,
         feesAfterDiscount: editMember.feesAfterDiscount,
+        paymentStatus: "unpaid", // payments are only recorded when adding a member
       });
     } else {
       form.reset(defaultValues);

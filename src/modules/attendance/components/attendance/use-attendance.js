@@ -18,6 +18,22 @@ export const useActiveMembers = () =>
         .then((r) => r.data),
   });
 
+// /fees is used because /members reports partially paid members as "paid"
+export const useFeeStatuses = () =>
+  useQuery({
+    queryKey: ["fees", "active-all"],
+    queryFn: () =>
+      apiClient.get("/fees", { params: { limit: 500 } }).then((r) => r.data),
+    select: (data) =>
+      new Map(
+        data.members.map((m) => [
+          m._id,
+          { status: m.feeStatus, expiry: m.latestFee?.dueDate },
+        ])
+      ),
+    staleTime: 0,
+  });
+
 export const useTodayAttendance = () => {
   const date = todayStr();
   return useQuery({
