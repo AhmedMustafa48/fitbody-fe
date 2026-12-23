@@ -3,8 +3,7 @@ import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
 
-const hasPayment = (status, monthlyFee) =>
-  Number(monthlyFee) > 0 && (status === "paid" || status === "partial");
+const hasPayment = (amount, monthlyFee) => Number(monthlyFee) > 0 && Number(amount) > 0;
 
 const schema = yup.object({
   fullName: yup
@@ -50,28 +49,17 @@ const schema = yup.object({
     .typeError("Must be a number")
     .min(0)
     .required("Fees after discount are required"),
-  paymentStatus: yup.string().when("feesAfterDiscount", ([monthlyFee], schema) =>
+  // Left empty when the member has not paid yet
+  paymentAmount: yup.mixed().when("feesAfterDiscount", ([monthlyFee], schema) =>
     Number(monthlyFee) > 0
-      ? schema
-          .required("Payment status is required")
-          .oneOf(["paid", "partial", "unpaid"], "Payment status is required")
+      ? yup
+          .number()
+          .transform((value, original) => (original === "" ? undefined : value))
+          .typeError("Amount must be a number")
+          .min(1, "Amount must be at least 1. Leave it empty if nothing was paid")
+          .max(Number(monthlyFee), "Amount cannot be greater than the monthly fee")
       : schema
   ),
-  paymentAmount: yup
-    .mixed()
-    .when(["paymentStatus", "feesAfterDiscount"], ([status, monthlyFee], schema) =>
-      status === "partial" && hasPayment(status, monthlyFee)
-        ? yup
-            .number()
-            .typeError("Amount paid must be a number")
-            .min(1, "Amount paid must be at least 1")
-            .lessThan(
-              Number(monthlyFee),
-              "Must be less than the monthly fee. If it is fully paid, select Paid"
-            )
-            .required("Amount paid is required")
-        : schema
-    ),
   paymentMethod: yup
     .string()
     .oneOf(["cash", "online", "card"], "Select a payment method"),
@@ -79,9 +67,9 @@ const schema = yup.object({
   paymentDate: yup
     .string()
     .when(
-      ["paidToday", "paymentStatus", "feesAfterDiscount"],
-      ([paidToday, status, monthlyFee], schema) =>
-        !paidToday && hasPayment(status, monthlyFee)
+      ["paidToday", "paymentAmount", "feesAfterDiscount"],
+      ([paidToday, amount, monthlyFee], schema) =>
+        !paidToday && hasPayment(amount, monthlyFee)
           ? schema.required("Please select the payment date")
           : schema
     ),
@@ -100,7 +88,6 @@ const defaultValues = {
   admissionFees: "",
   fees: "",
   feesAfterDiscount: "",
-  paymentStatus: "",
   paymentAmount: "",
   paymentMethod: "cash",
   paidToday: true,
@@ -135,7 +122,6 @@ const useMemberForm = (editMember = null) => {
         admissionFees: editMember.admissionFees ?? "",
         fees: editMember.fees,
         feesAfterDiscount: editMember.feesAfterDiscount,
-        paymentStatus: "unpaid", // payments are only recorded when adding a member
       });
     } else {
       form.reset(defaultValues);

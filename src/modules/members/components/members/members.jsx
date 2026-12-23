@@ -22,10 +22,9 @@ const GENDER_TABS = [
 ];
 
 const getFirstPayment = (form) => {
-  const monthlyFee = Number(form.feesAfterDiscount);
-  if (!monthlyFee || !["paid", "partial"].includes(form.paymentStatus)) return null;
+  if (!Number(form.feesAfterDiscount) || !Number(form.paymentAmount)) return null;
   return {
-    amount: form.paymentStatus === "paid" ? monthlyFee : Number(form.paymentAmount),
+    amount: Number(form.paymentAmount),
     method: form.paymentMethod,
     note: form.paymentNote,
     paidDate: form.paidToday ? "" : form.paymentDate,
@@ -73,7 +72,7 @@ const Members = () => {
   const handleFormSubmit = (formData) => {
     setServerError("");
     const {
-      paymentStatus, paymentAmount, paymentMethod, paidToday, paymentDate, paymentNote,
+      paymentAmount, paymentMethod, paidToday, paymentDate, paymentNote,
       ...memberData
     } = formData;
     const submissionData = {
@@ -101,7 +100,7 @@ const Members = () => {
       );
     } else {
       const payment = getFirstPayment({
-        paymentStatus, paymentAmount, paymentMethod, paidToday, paymentDate, paymentNote,
+        paymentAmount, paymentMethod, paidToday, paymentDate, paymentNote,
         feesAfterDiscount: memberData.feesAfterDiscount,
       });
       createMember.mutate({ data: submissionData, payment }, {
